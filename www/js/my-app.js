@@ -210,6 +210,7 @@ function confirmRemoveItem(item) {
     buttons: [
       { text: 'Cancelar' },
       { text: 'Remover', color: 'red', bold: true, onClick: () => {
+        familySync.queueRemoval(item);
         data.items = data.items.filter((entry) => entry.id !== item.id);
         save(); render();
       } },
@@ -289,6 +290,7 @@ function submitNewItem(event) {
   const newItemId = nextId++;
   // Novos itens vão para o início (topo) da lista para fácil acesso ao botão
   data.items.unshift({ id: newItemId, name: formattedName, sector: pendingSector, qty, price, inCart: false });
+  familySync.queueItem(data.items[0]);
   activeSector = pendingSector;
   save(); closeAddItem(); render();
 
@@ -427,6 +429,97 @@ document.querySelector('#clear-cart').addEventListener('click', () => {
   save();
   render();
 });
+
+function showFamilyUpdate(batch, controls) {
+  const additions = batch.items.filter((remoteItem) => remoteItem.type !== 'remove');
+  const removals = batch.items.filter((remoteItem) => remoteItem.type === 'remove');
+  const matchesItem = (localItem, remoteItem) => {
+    if (remoteItem.syncId && localItem.syncId) return remoteItem.syncId === localItem.syncId;
+    return normalizeName(localItem.name) === normalizeName(remoteItem.name)
+      && normalizeName(localItem.sector || '') === normalizeName(remoteItem.sector || '');
+  };
+  const findLocalItem = (remoteItem) => data.items.find((item) => matchesItem(item, remoteItem));
+  const unseen = additions.filter((remoteItem) =>
+    !data.items.some((item) => normalizeName(item.name) === normalizeName(remoteItem.name))
+  );
+  const duplicateCount = additions.length - unseen.length;
+  const pendingRemovals = removals.filter((remoteItem) => findLocalItem(remoteItem));
+
+  if (!unseen.length && !pendingRemovals.length) {
+    const message = removals.length
+      ? 'Esses itens já foram removidos ou não estão em sua lista.'
+      : batch.items.length === 1
+        ? 'Este item já existe em sua lista.'
+        : 'Os itens desta atualização já existem em sua lista.';
+    app.dialog.alert(message, 'Lista da família', () => controls.markApplied(batch.id));
+    return;
+  }
+
+  const messageParts = [];
+  if (unseen.length) messageParts.push(`${unseen.length} ${unseen.length === 1 ? 'novo item' : 'novos itens'} na lista da família.`);
+  if (pendingRemovals.length) messageParts.push(`${pendingRemovals.length} ${pendingRemovals.length === 1 ? 'item marcado' : 'itens marcados'} para remoção.`);
+  if (duplicateCount) messageParts.push(`${duplicateCount} ${duplicateCount === 1 ? 'item já existe' : 'itens já existem'} e será(ão) ignorado(s).`);
+  messageParts.push('Deseja atualizar agora?');
+  app.dialog.create({
+    title: pendingRemovals.length && !unseen.length ? 'Remoção pendente' : 'Atualização pendente',
+    text: messageParts.join(' '),
+    verticalButtons: true,
+    buttons: [
+      { text: 'Depois', onClick: () => controls.dismiss(batch.id) },
+      { text: pendingRemovals.length && !unseen.length ? 'Remover agora' : 'Atualizar agora', bold: true, onClick: () => {
+        let added = 0;
+        let duplicates = 0;
+        additions.forEach((remoteItem) => {
+          const name = capitalizeProductName(stripEmojis(remoteItem.name));
+          if (!name) return;
+          if (data.items.some((item) => normalizeName(item.name) === normalizeName(name))) {
+            duplicates += 1;
+            return;
+          }
+          const sector = capitalizeProductName(stripEmojis(remoteItem.sector || data.sectors[1] || 'Alimentos'));
+          if (sector && sector !== 'Todos' && !data.sectors.some((entry) => normalizeName(entry) === normalizeName(sector))) {
+            data.sectors.push(sector);
+          }
+          const qty = numberValue(remoteItem.qty) || 1;
+          const price = numberValue(remoteItem.price);
+          if (!Number.isFinite(price) || price < 0) return;
+          data.items.unshift({ id: nextId++, syncId: remoteItem.syncId || '', name, sector: sector || data.sectors[1], qty, price, inCart: false });
+          added += 1;
+        });
+        const removedIds = [];
+        pendingRemovals.forEach((remoteItem) => {
+          const match = findLocalItem(remoteItem);
+          if (match && !removedIds.includes(match.id)) removedIds.push(match.id);
+        });
+        if (removedIds.length) data.items = data.items.filter((item) => !removedIds.includes(item.id));
+        if (added || removedIds.length) { save(); render(); }
+        if (duplicates) {
+          app.dialog.alert(duplicates === 1
+            ? 'Este item já existe em sua lista.'
+            : `${duplicates} itens já existem em sua lista.`,
+            'Lista da família',
+            () => controls.markApplied(batch.id));
+        } else controls.markApplied(batch.id);
+      } },
+    ],
+  }).open();
+}
+
+const familySync = window.createFamilySync({
+  app,
+  onPending: showFamilyUpdate,
+  onStatus(status) {
+    const button = document.querySelector('#share-updates');
+    const label = document.querySelector('#sync-status');
+    if (!button || !label) return;
+    if (status.outboxCount) button.textContent = `Enviar atualização (${status.outboxCount})`;
+    else if (status.pendingCount) button.textContent = 'Ver atualização pendente';
+    else button.textContent = status.joined ? 'Compartilhar lista' : 'Configurar compartilhamento';
+    label.textContent = status.error ? 'Sem conexão com a nuvem' : status.connected ? 'Conectado' : 'Atualiza quando houver internet';
+    label.style.fontWeight = status.connected && !status.error ? '700' : '';
+  },
+});
+document.querySelector('#share-updates').addEventListener('click', () => familySync.open());
 
 if (needsCleanup) save();
 render();

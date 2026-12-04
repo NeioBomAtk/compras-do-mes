@@ -35,13 +35,15 @@
             </section>
 
             <section class="list-heading">
-              <div><span class="eyebrow"></span><h2>Itens por setor</h2></div>
+              <div><h2>Itens por setor</h2></div>
               <div class="list-heading-actions"><button class="manage-sectors-button" id="manage-sectors" type="button">Gerenciar</button><span class="item-count" id="item-count">0 itens</span></div>
             </section>
 
             <div class="sector-tabs" id="sector-tabs" role="tablist" aria-label="Setores"></div>
             <div class="list-tools">
               <button class="add-item-button" id="add-item"><span>＋</span> Adicionar item</button>
+              <button class="add-item-button" id="share-updates" type="button">Compartilhar lista</button>
+              <span id="sync-status" class="sync-status" role="status" aria-live="polite">Somente neste aparelho</span>
             </div>
 
             <section id="shopping-list" class="shopping-list" aria-live="polite"></section>
@@ -97,6 +99,8 @@
     </div>
   </div>
   <script src="lib/framework7-bundle.min.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/family-sync.js"></script>
   <script src="js/my-app.js"></script>
 </body>
 </html>

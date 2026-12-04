@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "households": {
+      "$householdId": {
+        ".read": "auth != null && data.child('members').child(auth.uid).exists()",
+        ".write": "auth != null && ((!data.exists() && newData.child('members').child(auth.uid).exists()) || data.child('members').child(auth.uid).exists())",
+        "members": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && ((!data.exists() && newData.val() === root.child('households').child($householdId).child('inviteSecret').val()) || (data.exists() && newData.val() === data.val()))"
+          }
+        }
+      }
+    }
+  }
+}

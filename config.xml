@@ -36,4 +36,9 @@
               density="xxxhdpi"
               foreground="res/mipmap-xxxhdpi/ic_launcher_foreground.png" />
     </platform>
+  <access origin="https://www.gstatic.com" />
+  <access origin="https://*.firebaseio.com" />
+  <access origin="https://*.firebasedatabase.app" />
+  <access origin="https://identitytoolkit.googleapis.com" />
+  <access origin="https://securetoken.googleapis.com" />
 </widget>

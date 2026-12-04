@@ -74,7 +74,8 @@ body { font-family: var(--sans); background: var(--paper); color: var(--ink); te
 .sector-tabs::-webkit-scrollbar { display: none; }
 .sector-tab { border: 1px solid transparent; background: transparent; color: #858879; border-radius: 99px; padding: 9px 14px; font: 600 9px var(--sans); letter-spacing: .4px; white-space: nowrap; cursor: pointer; }
 .sector-tab.active { background: #252b22; color: #fff; box-shadow: 0 4px 10px #20282020; }
-.list-tools { display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid var(--line); padding: 14px 0 12px; }
+.list-tools { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.55rem; border-top: 1px solid var(--line); padding: 14px 0 12px; }
+.sync-status { flex-basis: 100%; color: #777d72; font-size: 0.7rem; text-align: center; }
 .add-item-button { min-height: 36px; border: 0; border-radius: 99px; background: #e7eadb; color: #414a2c; font: 600 11px var(--sans); cursor: pointer; padding: 6px 12px; }
 .add-item-button span { font-size: 17px; vertical-align: -1px; }
 .shopping-list { display: grid; gap: 13px; }
